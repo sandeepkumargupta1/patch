@@ -1,6 +1,14 @@
 # Swiggy Patch
 
-Private Food for Thought 2.0 student prototype. Plan sealed snacks for evenings after mess dinner in an existing grocery cart. Hostel Gate A is fictional. VIT Bhopal is the observation campus only. This prototype makes no claim of local serviceability.
+Food for Thought 2.0 student prototype. Plan sealed snacks for evenings after mess dinner in an existing grocery cart. Hostel Gate A is fictional. VIT Bhopal is the observation campus only. This prototype makes no claim of local serviceability.
+
+## Hosted demo
+
+The [Vercel deployment](https://patch-snowy.vercel.app/) serves the simulated cart only. The cart API requires a matching origin and host on the production domain or the exact deployment domains supplied by Vercel. Live sign-in, callbacks and account reads stay on localhost.
+
+The server keeps a limited, encrypted replay snapshot in a secure HttpOnly cookie scoped to the cart API. Each worker can resume that snapshot without a shared database. A new build generates a new server-only key, so the next visit starts fresh after deployment or 30 minutes of inactivity. Use one tab per walkthrough. Simultaneous tab updates can overwrite each other's simulated progress. This design is only for fixtures and must never carry live credentials or real cart approvals.
+
+To run the hosted-mode test suite locally, build first, then set `$env:PATCH_TEST_HOSTED="1"` in PowerShell and run `npm.cmd run e2e`. Playwright starts the built app on port 3188. Remove the test setting with `Remove-Item Env:PATCH_TEST_HOSTED` before local live checks.
 
 ## Run locally
 

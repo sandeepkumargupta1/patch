@@ -620,4 +620,7 @@ export class Engine {
     };
   }
 }
-export type View = ReturnType<Engine["view"]> & { version: string };
+export type View = ReturnType<Engine["view"]> & {
+  version: string;
+  hosted?: boolean;
+};

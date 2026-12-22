@@ -1,6 +1,15 @@
 import { cookies } from "next/headers";
 import { sessions, sweep } from "../../../lib/session";
 export async function GET(req: Request) {
+  if (
+    process.env.VERCEL ||
+    process.env.PATCH_TEST_HOSTED === "1" ||
+    new URL(req.url).hostname !== "localhost"
+  )
+    return new Response("Live sign-in is available only on localhost.", {
+      status: 403,
+      headers: { "Cache-Control": "no-store" },
+    });
   sweep();
   const s = sessions.get((await cookies()).get("patch")?.value ?? "");
   if (!s?.login || s.pending)

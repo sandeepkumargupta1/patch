@@ -26,7 +26,7 @@ const finish = async (p: Page) => {
   await click(p, "Add 2 masala · ₹46");
 };
 const errors = new Map<Page, string[]>();
-test.beforeEach(async ({ page: p }) => {
+test.beforeEach(async ({ page: p, baseURL }) => {
   const list: string[] = [];
   errors.set(p, list);
   p.on("console", (m) => {
@@ -35,8 +35,7 @@ test.beforeEach(async ({ page: p }) => {
   });
   p.on("pageerror", (m) => list.push(m.message));
   p.on("request", (r) => {
-    if (!r.url().startsWith("http://localhost:3000/"))
-      list.push("external request");
+    if (!r.url().startsWith(baseURL + "/")) list.push("external request");
   });
 });
 test.afterEach(async ({ page: p }) => {
@@ -193,13 +192,19 @@ test("dismissal never approves a substitute on mobile", async ({ page: p }) => {
 });
 test("private API rejects proxy, stale and cross-origin requests", async ({
   request: r,
+  baseURL,
 }) => {
-  const headers = { "x-patch": "1", origin: "http://localhost:3000" };
+  const headers = { "x-patch": "1", origin: baseURL! };
   const post = (action: string, version?: string) =>
     r.post("/api/cart", { headers, data: { action, version } });
   const res = await post("open");
   expect(res.headers()["cache-control"]).toContain("no-store");
   const data = await res.json();
+  if (process.env.PATCH_TEST_HOSTED === "1") {
+    expect(data.hosted).toBe(true);
+    expect((await post("connect", data.version)).status()).toBe(403);
+    expect((await r.get("/api/callback")).status()).toBe(403);
+  }
   expect(JSON.stringify(data)).not.toMatch(
     /skuId|spinId|access_token|phoneNumber|addressLine/,
   );

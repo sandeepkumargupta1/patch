@@ -764,6 +764,13 @@ function Drawer({
   );
 }
 function ReadCheck({ v, act, busy }: { v: View; act: Do; busy: boolean }) {
+  if (v.hosted)
+    return (
+      <p>
+        This demo uses a simulated cart. Live Instamart checks are available in
+        the local app.
+      </p>
+    );
   if (!v.live)
     return (
       <>
@@ -896,16 +903,21 @@ function Tools({ v, act, verify }: { v: View; act: Do; verify: () => void }) {
                 Next visit
               </button>
             </div>
-            <details>
-              <summary>Live Instamart</summary>
-              <p>
-                Read only. Sign in on Swiggy to check saved locations, cart and
-                catalogue.
-              </p>
-              <button className="text" onClick={() => act("connect", { ack })}>
-                Sign in with Swiggy
-              </button>
-            </details>
+            {!v.hosted && (
+              <details>
+                <summary>Live Instamart</summary>
+                <p>
+                  Read only. Sign in on Swiggy to check saved locations, cart
+                  and catalogue.
+                </p>
+                <button
+                  className="text"
+                  onClick={() => act("connect", { ack })}
+                >
+                  Sign in with Swiggy
+                </button>
+              </details>
+            )}
           </>
         )}
       </fieldset>
