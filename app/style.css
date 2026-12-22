@@ -296,7 +296,7 @@ article {
 }
 .feature {
   outline: 0;
-  scroll-margin-top: 16px;
+  scroll-margin-block: 16px;
 }
 .offer,
 .flow,
@@ -559,6 +559,23 @@ footer span {
 .fields {
   margin: 15px 0;
 }
+.fields summary {
+  padding: 6px 0;
+}
+.fields summary small {
+  margin-top: 2px;
+  font-weight: 500;
+}
+.flow summary svg:first-child {
+  color: var(--green);
+}
+.fields summary small,
+.flow details p {
+  line-height: 1.5;
+}
+.flow details p {
+  margin: 6px 0;
+}
 .fields > .between {
   margin: 6px 0;
   min-height: 46px;
@@ -645,6 +662,37 @@ input[type="checkbox"] {
 .flow .estimate {
   margin: 12px 0;
 }
+.flow .estimate .between {
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.flow .estimate strong {
+  color: #914000;
+  font-size: 14px;
+}
+.flow .estimate b {
+  color: var(--ink);
+}
+.spend {
+  display: flex;
+  height: 5px;
+  margin: 9px 0;
+  overflow: hidden;
+  background: #edeef1;
+  border-radius: 6px;
+}
+.spend span:first-child {
+  background: var(--green);
+}
+.spend span:last-child {
+  background: #f67629;
+}
+.bill > .error {
+  color: #aa241d;
+}
 .flow .actions {
   gap: 4px 18px;
 }
@@ -659,8 +707,23 @@ input[type="checkbox"] {
   margin-left: auto;
 }
 .pack small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #a64600;
+  font-weight: 700;
+}
+.pack.accepted {
+  border-color: #bce4cc;
+}
+.pack.accepted small {
   color: var(--green);
-  font-weight: 650;
+}
+.pack small svg,
+.outcome svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.6;
 }
 .pack p {
   font-size: 13px;
@@ -678,6 +741,28 @@ input[type="checkbox"] {
 }
 .success .badge {
   margin-bottom: 10px;
+}
+.success h2 {
+  text-wrap: balance;
+}
+.outcome,
+.outcome span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.outcome {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: #41574b;
+  margin-bottom: 6px;
+}
+.outcome span:nth-child(2)::before {
+  content: "·";
+  margin-right: 8px;
+}
+.outcome span:has(svg) {
+  color: var(--green);
 }
 .alert,
 .error {
@@ -777,6 +862,22 @@ dialog[aria-label="Demo tools"] {
   place-items: center;
   gap: 12px;
 }
+.restore {
+  text-align: center;
+  padding: 40px 16px;
+}
+.restore > svg {
+  color: var(--orange);
+  background: #fff2e5;
+  padding: 15px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+.restore p {
+  max-width: 310px;
+  margin-bottom: 8px;
+}
 .planner:not([open]) {
   display: block;
   position: static;
@@ -835,8 +936,8 @@ dialog[aria-label="Demo tools"] {
     grid-template-columns: 48px 1fr 30px 44px;
   }
 }
-@media (min-width: 1050px) {
-  .compare {
+@media (min-width: 1170px) {
+  .compare:has(.pack:nth-child(2):last-child) {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
@@ -864,11 +965,7 @@ dialog[aria-label="Demo tools"] {
   }
   .compare .pack small {
     font-size: 12px;
-  }
-  .recovery .estimate {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    padding-right: 40px;
   }
 }
 @media (min-width: 901px) and (max-height: 810px) {
@@ -925,6 +1022,25 @@ dialog[aria-label="Demo tools"] {
     max-width: 61%;
   }
 }
+@media (min-width: 901px) and (max-width: 1169px) {
+  .flow {
+    padding-inline: 14px;
+  }
+  .compare .pack {
+    margin-top: 8px;
+    padding: 7px 10px;
+  }
+  .compare .product {
+    width: 52px;
+    height: 56px;
+  }
+  .recovery .actions {
+    gap: 4px 12px;
+  }
+  .recovery .text {
+    font-size: 13px;
+  }
+}
 @media (max-width: 900px) {
   .head {
     gap: 14px;
@@ -977,10 +1093,6 @@ dialog[aria-label="Demo tools"] {
     margin-top: 14px;
   }
   .meta {
-    margin: 0;
-  }
-  .meta .sim,
-  .meta .live {
     display: none;
   }
   .dock {
@@ -1008,8 +1120,16 @@ dialog[aria-label="Demo tools"] {
   footer {
     font-size: 11px;
   }
-  .visit {
-    margin-top: 10px;
+  .dockInfo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .dockInfo .visit {
+    color: var(--muted);
+    font-size: 13px;
+    margin: -6px 0;
+    min-height: 36px;
   }
   html {
     scroll-padding-bottom: 90px;
@@ -1064,7 +1184,7 @@ dialog[aria-label="Demo tools"] {
     padding: 0 12px;
   }
   .search input {
-    font-size: 14px;
+    font-size: 16px;
   }
   .title {
     margin: 10px 2px;
@@ -1188,6 +1308,24 @@ dialog[aria-label="Demo tools"] {
   }
   .budget input {
     width: 58px;
+    font-size: 16px;
+  }
+  .success h2 {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .outcome {
+    font-size: 13px;
+    gap: 4px 7px;
+  }
+  .outcome span:nth-child(2)::before {
+    margin-right: 3px;
+  }
+  .outcome span:has(svg) {
+    flex-basis: 100%;
+  }
+  .flow .estimate {
+    padding: 10px;
   }
   .actions {
     gap: 6px 14px;

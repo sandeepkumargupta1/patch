@@ -30,9 +30,11 @@ Open [localhost:3000](http://localhost:3000). No credentials, remote fonts, remo
 | 18–29 s | Review four 45 g plain packs at ₹20 each. ₹466 is an estimate. Select **Add 4 packs · ₹80**. |
 | 29–48 s | Two packs were accepted. The bill reads ₹426. Review the two masala packs and select **Add 2 masala · ₹46**. Keep or undo also works. |
 | 48–63 s | Check ₹472, ₹86 extra, ₹21.50 per evening and ₹4 under budget. Select **View packs**. Checkout only opens an explanation. |
-| 63–75 s | Choose **Next visit** below the bill or in **Demo tools**. Enter 2 left for a two-portion proposal, or 4 left for zero additions. No purchase is assumed. |
+| 63–75 s | Choose **Next visit** below the desktop bill or in the mobile bottom bar. Enter 2 left for a two-portion proposal, or 4 left for zero additions. No purchase is assumed. |
 
-Search filters the current list. **Cart** clears the search. **Skip** leaves a link to reopen Patch. An essentials edit invalidates a proposal. An edit after approval keeps the actual snack lines and replaces the prior budget summary. Undo subtracts confirmed additions only.
+Search filters the current list. **Cart** clears the search. **Skip** leaves a link to reopen Patch. An essentials edit invalidates a proposal. An edit after approval keeps the actual snack lines and replaces the prior budget summary. Undo subtracts confirmed additions only. If you remove every item, **Restore essentials** starts the default replay again.
+
+The budget bar shows the confirmed increase in green and the proposed addition in orange. The amount due stays separate. Try **Nothing spicy** in the default scenario. When plain stock runs out, you can keep the two confirmed packs or undo them. No spicy replacement is offered.
 
 **Demo tools** switches isolated replay fixtures. Reset restarts the selected fixture. Choose Default stock cap to restore the walkthrough.
 
@@ -50,7 +52,7 @@ Search filters the current list. **Cart** clears the search. **Skip** leaves a l
 
 - Next.js App Router, strict TypeScript, Tailwind CSS and local Plus Jakarta Sans. `app/page.tsx` renders server snapshots. The team label lives in `lib/model.ts`. Generated WebP artwork and its [prompt record](artwork.md) are local.
 - `lib/model.ts` handles input validation, paise, bills and fees. `lib/solver.ts` uses bounded dynamic programming over useful portions and optional category/flavour masks. Familiarity defaults to zero. No order history or model service is used.
-- `lib/engine.ts` shares transitions, preflight, full desired lists, read-back and ledger handling across providers. `lib/replay.ts` supplies 21 synthetic variants and three negative fixtures. The trace measures provider and solver work.
+- `lib/engine.ts` shares transitions, preflight, full desired lists, read-back and ledger handling across providers. `lib/replay.ts` supplies 21 synthetic variants with individual pack artwork and three negative fixtures. The trace measures provider and solver work.
 - `lib/session.ts` and `app/api` keep isolated in-memory state, an HttpOnly SameSite cookie, origin checks, strict actions, a mutation lock and one-use versions. Approvals refer to the current server snapshot. No browser-supplied cart is accepted. Sessions expire after 30 minutes of inactivity and disappear on restart. Use one local process. Review any live edits manually if the session is lost.
 - The provider cannot make a remote read and write atomic. Unexpected differences or ambiguous timeouts require manual review. No automatic retry of a write. No payment, checkout, order or history tool exists in the allowlist.
 
@@ -81,6 +83,8 @@ In a second terminal run `npm.cmd run e2e`. Playwright uses installed Chrome by 
 | Scope | Verified locally |
 |---|---|
 | Simulation | Shopping cart, gate, delivery, catalogue, stock changes, fees, outside edits and next visit use fixtures. |
-| Functional logic | Typecheck, production build and startup passed. 46 Vitest tests and 14 Playwright tests passed. Desktop sizes 1440×900, 1366×768, 1280×800. Mobile sizes 360×800, 390×844, 430×932. |
+| Functional logic | Typecheck, lint, production build and local startup passed. All 55 Vitest tests and 20 Playwright tests passed. The full walkthrough covers 1440×900, 1366×768, 1280×800, 1024×768, 901×768, 360×800, 390×844 and 430×932. |
 | Live responses | The installed SDK received HTTP 401 at the resource-specific metadata path, then HTTP 200 for root resource metadata and HTTP 200 for authorization metadata. Dynamic registration and S256 were advertised. |
 | Live sign-in | The app reached Swiggy’s hosted sign-in form. Mobile verification, token exchange and authenticated reads remain pending. See the [verification report](Instamart-MCP-Verification.md). |
+
+The replay demonstrates that a student can set an extra spending limit, approve a replacement after a stock change and skip buying snacks when supplies are sufficient. Demand, repeat usage and campus delivery coverage still need independent validation.

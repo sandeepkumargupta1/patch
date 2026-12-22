@@ -48,13 +48,15 @@ export const catalogue: Snack[] = groups.flatMap((category, i) =>
     size: [45, 35, 20, 35, 30, 40, 35][i] + " g",
     price: ([20, 21, 29, 24, 26, 22, 24][i] + [0, 3, 2][j]) * 100,
     image:
-      i === 0 && j < 2
-        ? "/" + (5 + j) + ".webp"
-        : i === 0
-          ? "/13.webp"
-          : i === 1 && j
-            ? "/14.webp"
-            : "/" + (6 + i) + ".webp",
+      i === 0
+        ? ["/5.webp", "/6.webp", "/13.webp"][j]
+        : j === 0
+          ? "/" + (6 + i) + ".webp"
+          : "/" +
+            category.toLowerCase() +
+            "-" +
+            flavour.toLowerCase() +
+            ".webp",
     available: true,
     cap: 6,
     source: "replay" as const,

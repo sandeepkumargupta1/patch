@@ -147,6 +147,17 @@ function Form({ v, act }: { v: View; act: Do }) {
     amount = money(budget);
   } catch {}
   const invalid = amount < 0 || amount > 500000;
+  const preferences = [
+    p.diet,
+    "Ready to eat",
+    p.mild && "Nothing spicy",
+    p.mix && "Mixed flavours",
+    p.categories.length !== groups.length &&
+      noun(p.categories.length, "snack type"),
+    p.avoid.length && "Avoid " + p.avoid.join(", ").toLowerCase(),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   function checks<T extends string>(
     options: readonly T[],
     selected: T[],
@@ -177,7 +188,9 @@ function Form({ v, act }: { v: View; act: Do }) {
     <>
       <h2>
         {v.previous
-          ? "How many of the " + v.previous + " portions are left?"
+          ? v.previous === 1
+            ? "Do you still have the portion from last time?"
+            : "How many of the " + noun(v.previous, "portion") + " are left?"
           : "Plan your snacks"}
       </h2>
       <p>One sealed portion counts as one evening.</p>
@@ -226,6 +239,8 @@ function Form({ v, act }: { v: View; act: Do }) {
               ₹
               <input
                 id="limit"
+                aria-invalid={invalid}
+                aria-describedby={invalid ? "limit-error" : undefined}
                 inputMode="decimal"
                 value={budget}
                 maxLength={12}
@@ -235,11 +250,17 @@ function Form({ v, act }: { v: View; act: Do }) {
           </div>
         </div>
         {invalid && (
-          <p className="error">Enter ₹0 to ₹5,000 with up to two decimals.</p>
+          <p role="alert" id="limit-error" className="error">
+            Enter ₹0 to ₹5,000 with up to two decimals.
+          </p>
         )}
         <details>
           <summary>
-            Food preferences <ChevronDown />
+            <Leaf />
+            <span>
+              Food preferences<small>{preferences}</small>
+            </span>
+            <ChevronDown />
           </summary>
           <p>Ready to eat · No fridge or cooking needed</p>
           <label>
@@ -299,14 +320,25 @@ function Form({ v, act }: { v: View; act: Do }) {
     </>
   );
 }
-function PackList({ packs, label }: { packs: Pack[]; label: string }) {
+function PackList({
+  packs,
+  label,
+  confirmed = false,
+}: {
+  packs: Pack[];
+  label: string;
+  confirmed?: boolean;
+}) {
   return (
     <>
       {packs.map((x, i) => (
-        <div key={i} className="pack">
+        <div key={i} className={"pack" + (confirmed ? " accepted" : "")}>
           <Art {...x} />
           <div>
-            <small>{label}</small>
+            <small>
+              {confirmed && <CheckCircle2 />}
+              {label}
+            </small>
             <strong>
               {x.quantity} × {x.name}
             </strong>
@@ -320,6 +352,40 @@ function PackList({ packs, label }: { packs: Pack[]; label: string }) {
         </div>
       ))}
     </>
+  );
+}
+function Estimate({ v }: { v: View }) {
+  const extra = cost(v.proposal);
+  const combined = v.delta + extra;
+  const limit = v.plan.budget;
+  const percent = (amount: number) =>
+    limit ? (100 * Math.max(0, amount)) / limit + "%" : "0%";
+  return (
+    <div className="estimate">
+      <div className="between">
+        <strong>
+          {v.stage === "partial"
+            ? plus(combined) + " combined estimate"
+            : rs(Math.round(extra / count(v.proposal))) +
+              " per planned evening"}
+        </strong>
+        <span>{rs(limit)} limit</span>
+      </div>
+      <div className="spend" aria-hidden="true">
+        <span style={{ width: percent(v.delta) }} />
+        <span style={{ width: percent(extra) }} />
+      </div>
+      <p className="between">
+        <span>
+          Estimated total <b>{rs(v.pay + extra)}</b>
+        </span>
+        <span>
+          {combined === limit
+            ? "At your limit"
+            : rs(limit - combined) + " below the limit"}
+        </span>
+      </p>
+    </div>
   );
 }
 function Approval({
@@ -380,7 +446,8 @@ function Feature({
     next = count(r),
     total = cost(r),
     want = missing(p),
-    first = l[0];
+    first = l[0],
+    cap = v.capped.length === 1 ? v.capped[0] : undefined;
   const undo = v.undoable && (
     <Approval v={v} act={act} undo>
       <Undo2 />
@@ -428,14 +495,27 @@ function Feature({
             : n + " of " + noun(want, "evening")}{" "}
           planned for {rs(delta)} extra.
         </h2>
-        <p>
-          {rs(Math.round(delta / n), true)} per evening · {rs(p.budget - delta)}{" "}
-          under budget{fee.status === "UNCHANGED" ? " · Fees unchanged" : ""}
+        <p className="outcome">
+          <span>{rs(Math.round(delta / n), true)} per evening</span>
+          <span>
+            {p.budget === delta
+              ? "At your limit"
+              : rs(p.budget - delta) + " under budget"}
+          </span>
+          {fee.status === "UNCHANGED" && (
+            <span>
+              <Check /> Fees unchanged
+            </span>
+          )}
         </p>
         {fee.status === "DECREASED" && (
           <p className="amber">
-            Fees fell by {rs(-fee.delta)}. Bill change {plus(delta)}.
+            Snacks {rs(cost(l))} · Fees fell by {rs(-fee.delta)}. Bill change{" "}
+            {plus(delta)}.
           </p>
+        )}
+        {fee.status === "INCREASED" && (
+          <p className="amber">Includes a {rs(fee.delta)} increase in fees.</p>
         )}
         <div className="actions">
           <button className="text" onClick={packs}>
@@ -443,6 +523,17 @@ function Feature({
           </button>
           {undo}
         </div>
+      </section>
+    );
+  if (!v.live && s === "blocked" && !v.items.length && !l.length && !v.unsafe)
+    return (
+      <section className="empty restore">
+        <ShoppingBag />
+        <h2>Your cart is empty</h2>
+        <p>Start again with the five essentials in this simulated delivery.</p>
+        <button className="primary" onClick={() => act("reset", { index: 0 })}>
+          Restore essentials <Undo2 />
+        </button>
       </section>
     );
   if (s === "blocked" || s === "uncertain")
@@ -455,7 +546,11 @@ function Feature({
         <p>{v.message}</p>
         {!!l.length && (
           <p>
-            {plus(delta)} actual bill change · {noun(n, "evening")} added
+            {plus(delta)} actual bill change
+            {fee.status === "INCREASED" &&
+              " including " + rs(fee.delta) + " in higher fees"}
+            {" · "}
+            {noun(n, "evening")} added
           </p>
         )}
         <div className="actions">
@@ -516,14 +611,12 @@ function Feature({
           {partial ? (
             <>
               <h2>
-                Only{" "}
-                {noun(
-                  units(l),
-                  l.length === 1
-                    ? first.flavour.toLowerCase() + " pack"
-                    : "pack",
-                )}{" "}
-                {units(l) === 1 ? "was" : "were"} available.
+                {cap
+                  ? "Only " +
+                    noun(cap.quantity, cap.flavour.toLowerCase() + " pack") +
+                    (cap.quantity === 1 ? " was" : " were") +
+                    " available."
+                  : "Some packs were unavailable."}
               </h2>
               <p>
                 {units(l)} already added · <b>{plus(delta)} actual</b> · Bill{" "}
@@ -551,33 +644,40 @@ function Feature({
             </>
           )}
           <div className={partial ? "compare" : ""}>
-            {partial && <PackList packs={l} label="In your cart" />}
+            {partial && <PackList packs={l} label="In your cart" confirmed />}
             <PackList
               packs={r}
               label={partial ? "Suggested replacement" : "Suggested for you"}
             />
           </div>
           {v.message && <p>{v.message}</p>}
+          {partial && next > 0 && next < need && (
+            <p>
+              These replacements cover {next} of the {need} remaining evenings.
+            </p>
+          )}
           {!!r.length && (
             <>
-              <div className="estimate">
-                <strong>
-                  {partial
-                    ? plus(delta + total) + " combined estimate"
-                    : rs(Math.round(total / next)) + " per planned evening"}
-                </strong>
-                <p>
-                  Estimated total {rs(v.pay + total)} ·{" "}
-                  {rs(p.budget - delta - total)} below the limit
-                </p>
-              </div>
+              <Estimate v={v} />
               <details>
                 <summary>
                   <Leaf /> Why these packs qualify <ChevronDown />
                 </summary>
                 <p>
-                  {p.diet} preference · Approved snacks · Individually sealed ·
-                  No fridge or cooking. Check the label before eating.
+                  {p.mix
+                    ? "Patch prioritised variety after covering as many evenings as possible."
+                    : "This is the lowest-cost option for " +
+                      noun(next, "evening") +
+                      " among the matching packs."}{" "}
+                  Each portion is sealed and ready to eat without cooking or
+                  refrigeration.
+                </p>
+                <p>
+                  {p.diet} · {[...new Set(r.map((x) => x.category))].join(", ")}
+                  {p.mild && " · Nothing spicy"}
+                  {!!p.avoid.length &&
+                    " · Avoiding " + p.avoid.join(", ").toLowerCase()}
+                  . Check the label before eating.
                 </p>
               </details>
             </>
@@ -636,9 +736,14 @@ function Bill({ v, checkout }: { v: View; checkout: () => void }) {
       <div className="between pay">
         To pay<b>{v.live && !v.items.length ? "—" : rs(v.pay)}</b>
       </div>
-      {!!v.ledger.length && (
-        <div className="between green">
-          {["blocked", "adjusted", "uncertain"].includes(v.stage)
+      {!!v.ledger.length && v.stage !== "adjusted" && (
+        <div
+          className={
+            "between " +
+            (["blocked", "uncertain"].includes(v.stage) ? "error" : "green")
+          }
+        >
+          {["blocked", "uncertain"].includes(v.stage)
             ? "Bill change"
             : "Patch · actual change"}
           <b>{plus(v.delta)}</b>
@@ -1008,11 +1113,24 @@ export default function Page() {
             );
           else if (!document.querySelector("dialog[open]"))
             feature.current?.focus({ preventScroll: true });
-          if (
-            !document.querySelector("dialog[open]") &&
-            (feature.current?.getBoundingClientRect().top ?? 0) < 0
-          )
-            feature.current?.scrollIntoView({ block: "start" });
+          if (!document.querySelector("dialog[open]") && feature.current) {
+            const bounds = feature.current.getBoundingClientRect();
+            const controls = feature.current.querySelector(".flow .actions");
+            if (
+              bounds.top < 0 ||
+              (controls &&
+                controls.getBoundingClientRect().bottom > window.innerHeight)
+            ) {
+              feature.current.scrollIntoView({
+                block:
+                  bounds.height < window.innerHeight - 24 ? "nearest" : "start",
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                  .matches
+                  ? "instant"
+                  : "smooth",
+              });
+            }
+          }
         });
       }
     } catch (e) {
@@ -1079,8 +1197,8 @@ export default function Page() {
       Simulated cart and stock cap
     </span>
   );
-  const visit = (
-    <button className="text visit" onClick={() => act("visit")}>
+  const visit = !v.live && v.stage === "verified" && (
+    <button className="text visit" disabled={busy} onClick={() => act("visit")}>
       Next visit <ChevronRight />
     </button>
   );
@@ -1201,7 +1319,7 @@ export default function Page() {
             </div>
             {v.live && <p>Edit essentials in Instamart.</p>}
             <div className="rows">
-              {!results.length && (
+              {!results.length && (!!v.items.length || v.live) && (
                 <div className="empty">
                   {v.live && !v.items.length ? (
                     "No verified cart loaded."
@@ -1279,7 +1397,7 @@ export default function Page() {
             </button>
             <div className="meta">
               {tag}
-              {!v.live && v.stage === "verified" && visit}
+              {visit}
             </div>
           </aside>
         </fieldset>
@@ -1309,7 +1427,10 @@ export default function Page() {
               rs(v.pay)}
       </div>
       <div className="dock">
-        {tag}
+        <div className="dockInfo">
+          {tag}
+          {visit}
+        </div>
         <div className="between">
           <strong>
             To pay · {v.live && !v.items.length ? "—" : rs(v.pay)}
@@ -1376,7 +1497,7 @@ export default function Page() {
               </>
             )
           ) : sheet === "Patch packs" ? (
-            <PackList packs={v.ledger} label="Added by Patch" />
+            <PackList packs={v.ledger} label="Added by Patch" confirmed />
           ) : (
             <Bill v={v} checkout={checkout} />
           )}

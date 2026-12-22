@@ -143,6 +143,39 @@ it("requires fresh approval then undoes around unrelated changes", async () => {
   expect(p.rows[1].quantity).toBe(2);
   expect(e.cart.pay).toBe(47500);
 });
+it("stops a write if an existing item changes pack size without changing price", async () => {
+  const { e, p, act, find } = await setup();
+  await find();
+  p.rows[0].size = "120 ml";
+  await act("add");
+  expect(e.stage).toBe("blocked");
+  expect(e.message).toContain("product details changed");
+  expect(p.writes).toBe(0);
+});
+it("does not undo a changed product with the same identifiers and price", async () => {
+  const { e, p, act, find } = await setup();
+  await find();
+  await act("add");
+  p.rows[5].name = "Different snack";
+  await act("undo");
+  expect(e.stage).toBe("blocked");
+  expect(e.undoable).toBe(false);
+  expect(p.writes).toBe(1);
+});
+it("blocks an unexpected product substitution during the approved write", async () => {
+  const { e, p, act, find } = await setup();
+  await find();
+  const update = p.update.bind(p);
+  p.update = async (address, items) => {
+    const result = await update(address, items);
+    p.rows[5].size = "20 g";
+    return result;
+  };
+  await act("add");
+  expect(e.stage).toBe("uncertain");
+  expect(e.ledger).toHaveLength(0);
+  expect(p.writes).toBe(1);
+});
 it("isolates sessions, serializes requests and rejects reuse", async () => {
   const { e, p, find } = await setup();
   await find();

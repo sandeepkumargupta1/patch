@@ -1,4 +1,5 @@
 import { it, expect } from "vitest";
+import { existsSync } from "node:fs";
 import { solve, exclusion } from "../../lib/solver";
 import {
   defaults,
@@ -11,6 +12,16 @@ import {
 import { catalogue, negatives } from "../../lib/replay";
 const a = catalogue[0],
   b = catalogue[3];
+it("provides distinct local packs for all 21 snack variants", () => {
+  expect(new Set(catalogue.map((x) => x.image)).size).toBe(21);
+  for (const x of catalogue) expect(existsSync("public" + x.image)).toBe(true);
+});
+it("requires explicit spice evidence for a mild plan", () => {
+  const snack = { ...a, spicy: undefined } as unknown as Snack;
+  expect(exclusion(snack, { ...defaults, mild: true }, false)).toBe(
+    "Missing label evidence",
+  );
+});
 it("maximizes coverage then diversity only on request", () => {
   for (const mix of [true, false]) {
     const x = solve([a, b], [], [], { ...defaults, mix }, 4, 9000).picks;

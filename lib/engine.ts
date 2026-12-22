@@ -52,6 +52,8 @@ const change = (a: Cart, b: Cart) => {
       return x.name + " changed from " + before + " to " + after + ".";
     const y = b.items.find((y) => key(y) === key(x))!;
     if (x.price !== y.price) return x.name + " changed in price.";
+    if (x.size !== y.size || x.name !== y.name)
+      return x.name + " product details changed.";
     if (x.cap !== y.cap || !y.available)
       return x.name + " availability changed.";
   }
@@ -226,11 +228,15 @@ export class Engine {
     )
       return false;
     return (
-      this.ledger.every(
-        (x) =>
-          qty(this.cart.items, x) === qty(this.expected.items, x) &&
-          this.cart.items.find((y) => key(y) === key(x))?.price === x.price,
-      ) && this.cart.items.some((x) => x.quantity > qty(this.ledger, x))
+      this.ledger.every((x) => {
+        const row = this.cart.items.find((y) => key(y) === key(x));
+        return (
+          row?.quantity === qty(this.expected.items, x) &&
+          row.price === x.price &&
+          row.name === x.name &&
+          row.size === x.size
+        );
+      }) && this.cart.items.some((x) => x.quantity > qty(this.ledger, x))
     );
   }
   block(message: string, uncertain = false) {
@@ -253,8 +259,9 @@ export class Engine {
     }
     const { items, excluded } = await this.candidates();
     const start = performance.now();
+    const remaining = items.filter((x) => !this.exhausted.has(key(x)));
     const result = solve(
-      items.filter((x) => !this.exhausted.has(key(x))),
+      remaining,
       this.cart.items,
       this.ledger,
       this.plan,
@@ -280,9 +287,14 @@ export class Engine {
       this.message =
         this.room <= 0
           ? "Nothing to add within the limit."
-          : !items.length ||
-              items.every((x) => exclusion(x, this.plan, this.provider.live))
-            ? "No verified match for these preferences."
+          : !remaining.some(
+                (x) =>
+                  !exclusion(x, this.plan, this.provider.live) &&
+                  qty(this.cart.items, x) < (x.cap ?? Infinity),
+              )
+            ? this.ledger.length
+              ? "No available replacement matches your preferences."
+              : "No verified match for these preferences."
             : "No available packs fit this budget.";
   }
   async act(a: Action) {
@@ -477,10 +489,13 @@ export class Engine {
         actual = qty(after.items, x),
         target = qty(desired, x);
       const ref = desired.find((y) => key(y) === key(x));
+      const actualRow = after.items.find((y) => key(y) === key(x));
       if (
         (undo ? actual !== target : actual < old || actual > target) ||
         (actual &&
-          ref?.price !== after.items.find((y) => key(y) === key(x))?.price)
+          (ref?.price !== actualRow?.price ||
+            ref?.size !== actualRow?.size ||
+            ref?.name !== actualRow?.name))
       )
         return conflict();
     }
@@ -593,6 +608,9 @@ export class Engine {
       need: this.need,
       fee: fees(this.baseline, c),
       proposal: this.proposal.map(display),
+      capped: this.ledger
+        .filter((x) => this.exhausted.has(key(x)))
+        .map(display),
       ledger: this.ledger.map(display),
       log: this.log,
       writes: this.writes,

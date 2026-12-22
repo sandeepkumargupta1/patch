@@ -9,6 +9,8 @@ export function exclusion(x: Snack, p: Plan, live: boolean) {
     !x.brand ||
     !x.variant ||
     !x.size ||
+    !["veg", "egg", "meat"].includes(x.diet) ||
+    (p.mild && typeof x.spicy !== "boolean") ||
     !Array.isArray(x.cross) ||
     !Array.isArray(x.allergens)
   )
